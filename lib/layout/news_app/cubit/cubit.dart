@@ -1,16 +1,14 @@
-import 'dart:async';
-
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:news_app/layout/news_app/cubit/states.dart';
-import 'package:news_app/layout/news_app/news_layout.dart';
 import 'package:news_app/modules/business/business_screen.dart';
 import 'package:news_app/modules/health/health_screen.dart';
 import 'package:news_app/modules/science/science_screen.dart';
 import 'package:news_app/modules/search/search_screen.dart';
 import 'package:news_app/modules/settings/settings_screen.dart';
 import 'package:news_app/modules/sports/sports_screen.dart';
+import 'package:news_app/shared/components/constants.dart';
 import 'package:news_app/shared/network/shared/dio_helper.dart';
 import 'package:pull_to_refresh/pull_to_refresh.dart';
 
@@ -58,163 +56,213 @@ class NewsCubit extends Cubit<NewsStates>
   List<dynamic> health = [];
   List<dynamic> search = [];
 
-  void ChangeBottomNavBar(int index)  {
-      currentIndex = index;
-    if(index == 1)
-      getSports();
-    if(index == 2)
-      getScience();
-    if(index == 3)
-      getHealth();
+  /// Change the selected bottom navigation bar tab
+  void changeBottomNavBar(int index) {
+    currentIndex = index;
+    
+    // Load data for the selected tab if not already loaded
+    switch (index) {
+      case 1:
+        getSports();
+        break;
+      case 2:
+        getScience();
+        break;
+      case 3:
+        getHealth();
+        break;
+    }
+    
     emit(NewsBottomNavBarState());
   }
 
-  void getBusiness(){
-
+  /// Fetch business news articles
+  Future<void> getBusiness() async {
     emit(NewsGetBusinessLoadingState());
-
-    DioHelper.getData(url: 'v2/top-headlines', query: {
-      'country':'eg',
-      'category':'business',
-      'apiKey':'e85ecb510dab4d71a395e240f83a6732',
-    }).then((value) {
-      business =value.data['articles'];
+    
+    try {
+      final response = await DioHelper.getData(
+        url: 'v2/top-headlines', 
+        query: {
+          'country': DEFAULT_COUNTRY,
+          'category': 'business',
+          'apiKey': NEWS_API_KEY,
+        }
+      );
+      
+      business = response.data['articles'];
       emit(NewsGetBusinessSuccessState());
-    }).catchError((error){
-      print(error.toString());
+    } catch (error) {
+      print('Error fetching business news: ${error.toString()}');
       emit(NewsGetBusinessErrorState(error.toString()));
-      return Completer<Never>().future;
-    });
+    }
   }
-  void getSports() {
+  
+  /// Fetch sports news articles
+  Future<void> getSports() async {
     emit(NewsGetSportsLoadingState());
-    if(sports.length == 0 ){
-    DioHelper.getData(url: 'v2/top-headlines', query: {
-      'country': 'eg',
-      'category': 'sports',
-      'apiKey': 'e85ecb510dab4d71a395e240f83a6732',
-    }).then((value) {
-      sports = value.data['articles'];
+    
+    if (sports.isEmpty) {
+      try {
+        final response = await DioHelper.getData(
+          url: 'v2/top-headlines', 
+          query: {
+            'country': DEFAULT_COUNTRY,
+            'category': 'sports',
+            'apiKey': NEWS_API_KEY,
+          }
+        );
+        
+        sports = response.data['articles'];
+        emit(NewsGetSportsSuccessState());
+      } catch (error) {
+        print('Error fetching sports news: ${error.toString()}');
+        emit(NewsGetSportsErrorState(error.toString()));
+      }
+    } else {
       emit(NewsGetSportsSuccessState());
-    }).catchError((error) {
-      print(error.toString());
-      emit(NewsGetSportsErrorState(error.toString()));
-      return Completer<Never>().future;
-    });
+    }
   }
-  }
-  void getScience(){
-
+  
+  /// Fetch science news articles
+  Future<void> getScience() async {
     emit(NewsGetScienceLoadingState());
-    if(science.length == 0 ){
-      DioHelper.getData(url: 'v2/top-headlines', query: {
-        'country':'eg',
-        'category':'science',
-        'apiKey':'e85ecb510dab4d71a395e240f83a6732',
-      }).then((value) {
-        science =value.data['articles'];
+    
+    if (science.isEmpty) {
+      try {
+        final response = await DioHelper.getData(
+          url: 'v2/top-headlines', 
+          query: {
+            'country': DEFAULT_COUNTRY,
+            'category': 'science',
+            'apiKey': NEWS_API_KEY,
+          }
+        );
+        
+        science = response.data['articles'];
         emit(NewsGetScienceSuccessState());
-      }).catchError((error){
-        print(error.toString());
+      } catch (error) {
+        print('Error fetching science news: ${error.toString()}');
         emit(NewsGetScienceErrorState(error.toString()));
-        return Completer<Never>().future;
-      });
+      }
+    } else {
+      emit(NewsGetScienceSuccessState());
     }
   }
-  void getHealth(){
-
+  
+  /// Fetch health news articles
+  Future<void> getHealth() async {
     emit(NewsGetHealthLoadingState());
-    if(health.length == 0 ){
-      DioHelper.getData(url: 'v2/top-headlines', query: {
-        'country':'eg',
-        'category':'health',
-        'apiKey':'e85ecb510dab4d71a395e240f83a6732',
-      }).then((value) {
-        health =value.data['articles'];
+    
+    if (health.isEmpty) {
+      try {
+        final response = await DioHelper.getData(
+          url: 'v2/top-headlines', 
+          query: {
+            'country': DEFAULT_COUNTRY,
+            'category': 'health',
+            'apiKey': NEWS_API_KEY,
+          }
+        );
+        
+        health = response.data['articles'];
         emit(NewsGetHealthSuccessState());
-      }).catchError((error){
-        print(error.toString());
+      } catch (error) {
+        print('Error fetching health news: ${error.toString()}');
         emit(NewsGetHealthErrorState(error.toString()));
-        return Completer<Never>().future;
-      });
+      }
+    } else {
+      emit(NewsGetHealthSuccessState());
     }
   }
-  void getSearch(String value){
-    if (value != null || value != '') {
+  /// Search for news articles by query
+  Future<void> getSearch(String query) async {
+    if (query.isNotEmpty) {
       emit(NewsGetSearchLoadingState());
-      DioHelper.getData(url: 'v2/everything', query: {
-        'q': '$value',
-        'apiKey': 'e85ecb510dab4d71a395e240f83a6732',
-      }).then((value) {
-        search = value.data['articles'];
+      
+      try {
+        final response = await DioHelper.getData(
+          url: 'v2/everything', 
+          query: {
+            'q': query,
+            'apiKey': NEWS_API_KEY,
+          }
+        );
+        
+        search = response.data['articles'];
         emit(NewsGetSearchSuccessState());
-      }).catchError((error) {
-        print(error.toString());
+      } catch (error) {
+        print('Error searching news: ${error.toString()}');
         emit(NewsGetSearchErrorState(error.toString()));
-        return Completer<Never>().future;
-      });
+      }
+    } else {
+      // Clear search results if query is empty
+      search = [];
+      emit(NewsGetSearchSuccessState());
     }
-    else {
-      search = [] ;
+  }
+  /// Handle pull-to-refresh action
+  Future<void> onRefresh() async {
+    // Simulate network delay for better UX
+    await Future.delayed(Duration(milliseconds: 1000));
+    
+    switch (currentIndex) {
+      case 0: // Business
+        business = [];
+        BusinessScreen.business_list = [];
+        await getBusiness();
+        emit(NewsRefreshBusinessState());
+        busiRefreshController.refreshCompleted();
+        break;
+        
+      case 1: // Sports
+        sports = [];
+        SportsScreen.sports_list = [];
+        await getSports();
+        emit(NewsRefreshSportsState());
+        sporRefreshController.refreshCompleted();
+        break;
+        
+      case 2: // Science
+        science = [];
+        ScienceScreen.science_list = [];
+        await getScience();
+        emit(NewsRefreshScienceState());
+        scieRefreshController.refreshCompleted();
+        break;
+        
+      case 3: // Health
+        health = [];
+        HealthScreen.health_list = [];
+        await getHealth();
+        emit(NewsRefreshHealthState());
+        healRefreshController.refreshCompleted();
+        break;
     }
-    }
-  void onRefresh() async{
-    // monitor network fetch
-    await Future.delayed(Duration(milliseconds: 2000));
-    // if failed,use refreshFailed()
-    if(currentIndex == 0 ){
-      business = [];
-      business.length= 0;
-      BusinessScreen.business_list = [];
-      getBusiness();
-      emit(NewsRefreshBusinessState());
-      busiRefreshController.refreshCompleted();
-    }
-
-    else if(currentIndex == 1){
-      sports = [];
-      sports.length= 0;
-      SportsScreen.sports_list = [];
-      getSports();
-      emit(NewsRefreshSportsState());
-      sporRefreshController.refreshCompleted();
-    }
-    else if(currentIndex == 2){
-      science = [];
-      science.length= 0;
-      ScienceScreen.science_list = [];
-      getScience();
-      emit(NewsRefreshScienceState());
-      scieRefreshController.refreshCompleted();
-    }
-    else if(currentIndex == 3){
-      health = [];
-      health.length= 0;
-      HealthScreen.health_list = [];
-      getHealth();
-      emit(NewsRefreshHealthState());
-      healRefreshController.refreshCompleted();
-    }
-
   }
 
-  void onLoading() async{
-    // monitor network fetch
-    await Future.delayed(Duration(milliseconds: 2000));
-    // if failed,use loadFailed(),if no data return,use LoadNodata()
-
-    if(currentIndex == 0 ){
-      busiRefreshController.loadComplete();
+  /// Handle loading more data (pagination)
+  Future<void> onLoading() async {
+    // Simulate network delay for better UX
+    await Future.delayed(Duration(milliseconds: 1000));
+    
+    // Complete loading for the current tab
+    switch (currentIndex) {
+      case 0:
+        busiRefreshController.loadComplete();
+        break;
+      case 1:
+        sporRefreshController.loadComplete();
+        break;
+      case 2:
+        scieRefreshController.loadComplete();
+        break;
+      case 3:
+        healRefreshController.loadComplete();
+        break;
     }
-    else if(currentIndex == 1){
-
-      sporRefreshController.loadComplete();
-    }
-    else if (currentIndex == 2) {
-      scieRefreshController.loadComplete();
-    }
-    else if (currentIndex == 3) {
-      healRefreshController.loadComplete();
-    }
+    
+    // Note: This is where you would implement pagination logic
+    // by loading more articles for the current category
   }
   }
